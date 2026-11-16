@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reachy-guard"
+dynamic = ["version"]
+description = "Face-recognition security guard for the Reachy Mini robot (or any webcam): alerts you when an unknown person appears."
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["security", "face-recognition", "reachy-mini", "robotics", "opencv"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Capture",
+    "Topic :: Security",
+]
+dependencies = [
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "requests>=2.28",
+    "python-dotenv>=1.0",
+    "platformdirs>=3",
+]
+
+[project.optional-dependencies]
+robot = ["reachy-mini"]
+voice = ["vosk"]
+all = ["reachy-mini", "vosk"]
+dev = ["pytest"]
+
+[project.scripts]
+reachy-guard = "reachy_guard.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Ritesh-sudo/reachy-guard"
+Issues = "https://github.com/Ritesh-sudo/reachy-guard/issues"
+
+[tool.hatch.version]
+path = "src/reachy_guard/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reachy_guard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -17,16 +17,16 @@ from datetime import datetime
 import cv2
 import numpy as np
 
-from alerts import AlertGate, clip_dir, notify, purge_old_clips, save_clip
-from faces import MIN_OBSERVATIONS, FaceTracker, make_scorer
-from headcontrol import HeadController
+from .alerts import AlertGate, clip_dir, notify, purge_old_clips, save_clip
+from .paths import clips_dir, private_mkdir
+from .faces import MIN_OBSERVATIONS, FaceTracker, make_scorer
+from .headcontrol import HeadController
 
 CONFIRM_FRAMES = 8
 PRE_ROLL_SECONDS = 3
 POST_ROLL_SECONDS = 8
 COOLDOWN_SECONDS = 30
 OWNER_GRACE_SECONDS = 15        # an allowed person counts as "here" this long after last seen
-ALERT_DIR = clip_dir()          # set CLIP_DIR in .env to store clips elsewhere
 PURGE_EVERY_SECONDS = 3600      # delete expired clips once an hour
 STATUS_EVERY_SECONDS = 10       # how often the status line prints
 
@@ -81,8 +81,8 @@ class Guard:
         self.mini, self.source, self.tools, self.enrolled, self.show = (
             mini, source, tools, enrolled, show)
         self.head = HeadController(mini, camera_moves_with_head=source.camera_moves_with_head)
-        os.makedirs(ALERT_DIR, exist_ok=True)
-        print(f"Clips are saved to: {os.path.abspath(ALERT_DIR)}")
+        private_mkdir(clips_dir())
+        print(f"Clips are saved to: {os.path.abspath(clip_dir())}")
         self.start()
 
     # ---- lifecycle --------------------------------------------------------
@@ -121,7 +121,7 @@ class Guard:
 
         if now - self.last_purge > PURGE_EVERY_SECONDS:
             self.last_purge = now
-            removed = purge_old_clips(ALERT_DIR)
+            removed = purge_old_clips(clip_dir())
             if removed:
                 print(f"Auto-delete: removed {removed} old clip(s).")
 
@@ -170,7 +170,7 @@ class Guard:
                 print("Allowed person is here - alert cancelled.")
             elif kind == "finished":
                 stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                path = os.path.join(ALERT_DIR, f"unknown_{stamp}.mp4")
+                path = os.path.join(clip_dir(), f"unknown_{stamp}.mp4")
                 saved = save_clip(frames, path)
                 notify("Unknown person detected in your room",
                        path if saved else "(clip failed)")
@@ -187,7 +187,7 @@ class Guard:
                                f"yaw {self.head.yaw:+.0f} pitch {self.head.pitch:+.0f}",
                         (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                         (0, 0, 255) if self.gate.label == "RECORDING" else (255, 255, 255), 2)
-            cv2.imshow("Robot guard (q to quit)", frame)
+            cv2.imshow("Reachy Guard (q to quit)", frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 return "quit"
         return None

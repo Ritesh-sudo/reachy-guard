@@ -12,6 +12,8 @@ import cv2
 import requests
 from dotenv import load_dotenv
 
+from .paths import clips_dir, env_path
+
 
 def save_clip(frames_with_times, path):
     """Write frames to an mp4. Uses the real elapsed time to pick the fps,
@@ -59,7 +61,7 @@ def _env_float(name, default):
 
 
 def clip_dir():
-    return os.path.expanduser(os.getenv("CLIP_DIR", "alerts"))
+    return str(clips_dir())
 
 
 def purge_old_clips(directory, max_age_days=None, max_total_gb=None):
@@ -93,7 +95,7 @@ def purge_old_clips(directory, max_age_days=None, max_total_gb=None):
 # ---------------------------------------------------------------------------
 # Telegram. The token and chat id live in .env (never in code, never printed).
 # ---------------------------------------------------------------------------
-ENV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+ENV_PATH = str(env_path())
 load_dotenv(ENV_PATH)
 TELEGRAM_TIMEOUT = 60       # seconds; uploading a clip on slow wifi can take a while
 
@@ -174,7 +176,7 @@ def notify(message, clip_path):
         text = f"{message} at {datetime.now().strftime('%H:%M:%S')}. Clip saved on the guard computer: {clip_name}"
         threading.Thread(target=_send_ntfy, args=(text,)).start()
     else:
-        print("    (ntfy not configured - run ntfy_setup.py)")
+        print("    (phone alerts not set up - run: reachy-guard notify ntfy)")
     if telegram_configured():
         threading.Thread(target=_send_telegram, args=(message, clip_path)).start()
 

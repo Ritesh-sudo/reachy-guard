@@ -4,9 +4,9 @@ import os
 import cv2
 import numpy as np
 
-DETECTOR_MODEL = "models/face_detection_yunet_2023mar.onnx"
-RECOGNIZER_MODEL = "models/face_recognition_sface_2021dec.onnx"
-ENROLL_DIR = "enrolled"      # one .npy file per person, holding their embeddings
+from .models import face_models
+from .paths import enroll_dir
+
 DETECT_MAX_WIDTH = 640       # detect on frames shrunk to this width (0 = full size)
 
 # SFace's authors recommend 0.363 for cosine similarity. Higher = stricter.
@@ -17,9 +17,10 @@ MATCH_THRESHOLD = 0.5
 
 class FaceTools:
     def __init__(self, detect_threshold=0.7):
+        detector_model, recognizer_model = face_models()      # downloads on first use
         self.detector = cv2.FaceDetectorYN.create(
-            DETECTOR_MODEL, "", (320, 320), detect_threshold)
-        self.recognizer = cv2.FaceRecognizerSF.create(RECOGNIZER_MODEL, "")
+            detector_model, "", (320, 320), detect_threshold)
+        self.recognizer = cv2.FaceRecognizerSF.create(recognizer_model, "")
 
     def detect(self, frame, max_width=DETECT_MAX_WIDTH):
         """Return an array with one row per face (or an empty array).
@@ -62,7 +63,7 @@ class FaceTools:
 def load_enrolled():
     """Return {name: array of embeddings (n, 128)} for everyone enrolled."""
     people = {}
-    for path in sorted(glob.glob(os.path.join(ENROLL_DIR, "*.npy"))):
+    for path in sorted(glob.glob(os.path.join(str(enroll_dir()), "*.npy"))):
         name = os.path.splitext(os.path.basename(path))[0]
         people[name] = np.load(path)
     return people

@@ -1,43 +1,67 @@
 # reachy-guard
 
-A face-recognition security guard for the [Reachy Mini](https://github.com/pollen-robotics/reachy_mini) robot (or any webcam).
-It watches the camera, recognises people you have enrolled, and when an **unknown** face
-shows up it records a short clip (with pre-roll), notifies you, and can steer the robot's head toward the visitor. Optional offline voice commands via Vosk.
+A face-recognition security guard for the [Reachy Mini](https://github.com/pollen-robotics/reachy_mini) robot, or just a plain webcam.
+It recognises the people you enroll, and when an **unknown** face shows up it records a short clip (with a few seconds of pre-roll), alerts you, and, if you have a robot, turns its head to follow the visitor.
 
-Everything runs locally: face detection (YuNet) and recognition (SFace) use OpenCV, and clips never leave your machine. Alerts sent to your phone are text only.
+Everything runs locally. Face detection (YuNet) and recognition (SFace) run through OpenCV, and clips never leave your computer unless you opt in to Telegram.
 
-## Setup
+## Install and run
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env     # then fill in your own values
+pipx install reachy-guard
+reachy-guard
 ```
 
-### Models (not included in the repo)
+That's it. On first run it downloads the face models (~40 MB, checksum-verified), asks for your name, walks you through enrolling your face with the webcam, and starts guarding. No config files.
 
-Download into `models/`:
+> No `pipx`? `pip install reachy-guard` works too (ideally inside a virtualenv), or run it without installing: `uvx reachy-guard`.
+> To install straight from GitHub: `pipx install git+https://github.com/Ritesh-sudo/reachy-guard`.
 
-- `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx` from the [OpenCV Zoo](https://github.com/opencv/opencv_zoo)
-- `vosk-model-small-en-us-0.15` from [alphacephei.com/vosk/models](https://alphacephei.com/vosk/models), extracted to `models/vosk_extract/`
+### With a Reachy Mini robot and/or voice control
 
-### Notifications (optional)
+```bash
+pipx install "reachy-guard[robot]"          # robot head tracking
+pipx install "reachy-guard[robot,voice]"    # + voice arming (offline, Vosk)
 
-- `python ntfy_setup.py` creates a private random ntfy topic and sends a test alert.
-- `python telegram_setup.py` helps configure a Telegram bot (token from @BotFather).
+reachy-guard run --robot                    # robot camera, head follows unknown faces
+reachy-guard run --robot --camera webcam    # simulator demo using your laptop webcam
+reachy-guard run --voice                    # say "Reachy, secure my room" / "Reachy, I am here"
+```
 
-## Usage
+The Reachy Mini daemon must already be running (simulator or real robot). Add `--headless` when running over SSH / on the robot.
 
-| Script | Purpose |
+Voice policy: anyone can arm the guard, but **disarming requires your face to be seen too**, since voice alone doesn't prove who is speaking. A rejected disarm sends you an alert.
+
+## Commands
+
+| Command | What it does |
 |---|---|
-| `01_smoke_test.py` | Check camera / setup |
-| `02_detect_faces.py` | Face detection demo |
-| `03_enroll.py` | Enroll an allowed person |
-| `04_recognize.py` | Live recognition demo |
-| `05_guard.py` | Webcam guard mode with alerts |
-| `06_robot_guard.py` | Guard mode on Reachy Mini |
-| `07_voice_guard.py` | Guard mode with voice commands |
+| `reachy-guard` / `reachy-guard run` | Start guarding (first run guides you through setup) |
+| `reachy-guard enroll [name]` | Add an allowed person (run again to add more samples, `--reset` to start over) |
+| `reachy-guard people` / `forget <name>` | List or delete enrolled face data |
+| `reachy-guard notify ntfy` | Phone alerts via [ntfy](https://ntfy.sh): text only, video stays on your computer |
+| `reachy-guard notify telegram` | Telegram alerts (**uploads the video clip** to Telegram) |
+| `reachy-guard doctor [--robot]` | Check models, webcam, enrollment, robot connection |
+| `reachy-guard voice-test` | Test voice recognition on the robot's microphone |
 
-## Privacy
+On macOS the first run will ask for camera (and, for voice, microphone) permission for your terminal.
 
-Enrolled face embeddings (`enrolled/`), recorded clips (`alerts/`) and `.env` are git-ignored. Don't commit them.
+## Where files live
+
+Per-user OS folders (via `platformdirs`); `reachy-guard doctor` prints the exact paths. Set `REACHY_GUARD_HOME` to keep everything in one folder, and `CLIP_DIR` to store clips elsewhere.
+
+- **Enrolled faces**: numeric embeddings, not photos. Still biometric data, so the folder is owner-only (`0700`). Delete with `reachy-guard forget <name>`.
+- **Clips**: `alerts/`. Old clips are auto-deleted.
+- **Secrets** (ntfy topic, Telegram token): a settings file readable only by you. Never commit it.
+
+## Development
+
+```bash
+git clone https://github.com/Ritesh-sudo/reachy-guard && cd reachy-guard
+pip install -e ".[dev,voice]"
+pytest
+```
+
+## Credits
+
+Models: [YuNet](https://github.com/opencv/opencv_zoo) and SFace from the OpenCV Zoo; speech recognition by [Vosk](https://alphacephei.com/vosk/).

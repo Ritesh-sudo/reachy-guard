@@ -12,7 +12,8 @@ import time
 import numpy as np
 import vosk
 
-MODEL_DIR = "models/vosk_extract/vosk-model-small-en-us-0.15"
+from .models import vosk_model
+
 ARM_PHRASE = "richie secure my room"       # = "Reachy, secure my room"
 DISARM_PHRASE = "richie i am here"         # = "Reachy, I am here"
 SAMPLE_RATE = 16000
@@ -53,6 +54,11 @@ def phrase_to_command(text):
 class VoiceListener(threading.Thread):
     """Background thread. Read commands from `.commands` (a queue.Queue)."""
 
+    @staticmethod
+    def preload():
+        """Make sure the speech model is downloaded (call before opening the robot)."""
+        vosk_model()
+
     def __init__(self, mini):
         super().__init__(daemon=True)
         vosk.SetLogLevel(-1)
@@ -61,7 +67,7 @@ class VoiceListener(threading.Thread):
         # NOT named _stop: that would shadow a method inside threading.Thread
         self._stop_event = threading.Event()
         self._recognizer = vosk.KaldiRecognizer(
-            vosk.Model(MODEL_DIR), SAMPLE_RATE,
+            vosk.Model(vosk_model()), SAMPLE_RATE,
             json.dumps(GRAMMAR))
         self.last_level = 0.0              # recent mic loudness, for diagnostics
 

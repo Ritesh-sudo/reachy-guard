@@ -1,6 +1,0 @@
-opencv-python
-numpy
-requests
-python-dotenv
-vosk
-reachy-mini

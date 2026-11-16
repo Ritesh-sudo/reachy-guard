@@ -7,7 +7,6 @@ centre means NEGATIVE pitch.
 """
 import math
 import numpy as np
-from reachy_mini.utils import create_head_pose
 
 # Safety limits we impose ourselves (tighter than the robot's own limits).
 # Head-only motion: the robot allows at most a 65 degree head-vs-body yaw gap.
@@ -106,11 +105,15 @@ class HeadController:
         self.yaw += clamp(ty - self.yaw, -step, step)
         self.pitch += clamp(tp - self.pitch, -step, step)
 
-        self.mini.set_target(head=create_head_pose(
-            yaw=self.yaw, pitch=self.pitch, degrees=True))
+        if self.mini is not None:            # no robot: just track the angles
+            from reachy_mini.utils import create_head_pose
+            self.mini.set_target(head=create_head_pose(
+                yaw=self.yaw, pitch=self.pitch, degrees=True))
 
     def reset(self):
-        self.mini.goto_target(head=create_head_pose(), duration=1.0)
+        if self.mini is not None:
+            from reachy_mini.utils import create_head_pose
+            self.mini.goto_target(head=create_head_pose(), duration=1.0)
         self.yaw = self.pitch = 0.0
 
 
