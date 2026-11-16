@@ -7,6 +7,8 @@ name = "reachy-guard"
 dynamic = ["version"]
 description = "Face-recognition security guard for the Reachy Mini robot (or any webcam): alerts you when an unknown person appears."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 keywords = ["security", "face-recognition", "reachy-mini", "robotics", "opencv"]
 classifiers = [

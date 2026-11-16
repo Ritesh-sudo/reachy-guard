@@ -65,3 +65,7 @@ pytest
 ## Credits
 
 Models: [YuNet](https://github.com/opencv/opencv_zoo) and SFace from the OpenCV Zoo; speech recognition by [Vosk](https://alphacephei.com/vosk/).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
